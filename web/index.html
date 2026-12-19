@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SEMAR Studio</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23d9a441'/><path d='M12 9l12 7-12 7z' fill='%23141210'/></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <div>
+        <h1>SEMAR Studio</h1>
+        <p>Turn a topic into a short video: script, voice-over, footage and subtitles.</p>
+      </div>
+    </div>
+    <button class="btn ghost" id="openSettings" type="button">Settings</button>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <main class="layout">
+    <form id="form" class="create" autocomplete="off">
+      <!-- 1. Script -->
+      <section class="card">
+        <h2><span class="num">1</span> Script</h2>
+        <label class="field">
+          <span>Video subject</span>
+          <input id="subject" type="text" maxlength="500" placeholder="e.g. Why Borobudur was buried for centuries">
+        </label>
+        <div class="row">
+          <label class="field">
+            <span>Script language</span>
+            <select id="language">
+              <option value="Indonesian" data-locale="id">Indonesian</option>
+              <option value="English" data-locale="en">English</option>
+              <option value="Javanese" data-locale="jv">Javanese</option>
+              <option value="Sundanese" data-locale="su">Sundanese</option>
+              <option value="Malay" data-locale="ms">Malay</option>
+              <option value="Chinese" data-locale="zh">Chinese</option>
+              <option value="Japanese" data-locale="ja">Japanese</option>
+              <option value="Korean" data-locale="ko">Korean</option>
+              <option value="Arabic" data-locale="ar">Arabic</option>
+              <option value="Hindi" data-locale="hi">Hindi</option>
+              <option value="Spanish" data-locale="es">Spanish</option>
+              <option value="French" data-locale="fr">French</option>
+              <option value="German" data-locale="de">German</option>
+              <option value="Portuguese" data-locale="pt">Portuguese</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Paragraphs</span>
+            <select id="paragraphs">
+              <option>1</option><option>2</option><option>3</option>
+            </select>
+          </label>
+        </div>
+        <div class="field">
+          <div class="label-row">
+            <label for="script">Script</label>
+            <button class="btn small" type="button" id="genScript">Write with AI</button>
+          </div>
+          <textarea id="script" rows="7" maxlength="20000" placeholder="Leave empty and the AI writes it when you generate, or write your own."></textarea>
+        </div>
+        <div class="field">
+          <div class="label-row">
+            <label for="terms">Footage keywords</label>
+            <button class="btn small" type="button" id="genTerms">Suggest with AI</button>
+          </div>
+          <input id="terms" type="text" placeholder="Comma separated, in English. Leave empty to let the AI choose.">
+        </div>
+      </section>
+
+      <!-- 2. Footage -->
+      <section class="card">
+        <h2><span class="num">2</span> Footage</h2>
+        <div class="segmented" role="radiogroup" aria-label="Footage source">
+          <label><input type="radio" name="source" value="pexels" checked><span>Pexels</span></label>
+          <label><input type="radio" name="source" value="pixabay"><span>Pixabay</span></label>
+          <label><input type="radio" name="source" value="local"><span>My files</span></label>
+        </div>
+        <div id="localPanel" class="local" hidden>
+          <label class="dropzone" id="dropzone">
+            <input type="file" id="materialInput" multiple accept="video/*,image/*">
+            <strong>Upload videos or images</strong>
+            <span>Drop files here or click to choose. Selected files are used in order.</span>
+          </label>
+          <div id="materials" class="materials"></div>
+        </div>
+        <div class="row three">
+          <label class="field">
+            <span>Aspect ratio</span>
+            <select id="aspect">
+              <option value="9:16">9:16 Portrait</option>
+              <option value="16:9">16:9 Landscape</option>
+              <option value="1:1">1:1 Square</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Clip length</span>
+            <select id="clipDuration">
+              <option value="3">3 s</option><option value="4">4 s</option>
+              <option value="5" selected>5 s</option><option value="7">7 s</option><option value="10">10 s</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Clip order</span>
+            <select id="concatMode">
+              <option value="random">Shuffled</option>
+              <option value="sequential">In order</option>
+            </select>
+          </label>
+        </div>
+        <label class="field narrow">
+          <span>Number of videos</span>
+          <select id="videoCount">
+            <option>1</option><option>2</option><option>3</option>
+          </select>
+        </label>
+      </section>
+
+      <!-- 3. Voice & music -->
+      <section class="card">
+        <h2><span class="num">3</span> Voice and music</h2>
+        <div class="field">
+          <div class="label-row">
+            <label for="voice">Voice</label>
+            <label class="check"><input type="checkbox" id="allVoices"> Show all languages</label>
+          </div>
+          <div class="inline">
+            <select id="voice"><option>Loading voices…</option></select>
+            <button class="btn small" type="button" id="previewVoice">Listen</button>
+          </div>
+        </div>
+        <div class="row">
+          <label class="field">
+            <span>Speed <output id="rateOut">1.0×</output></span>
+            <input type="range" id="voiceRate" min="0.7" max="1.5" step="0.05" value="1">
+          </label>
+          <label class="field">
+            <span>Voice volume <output id="volOut">100%</output></span>
+            <input type="range" id="voiceVolume" min="0.5" max="1.5" step="0.05" value="1">
+          </label>
+        </div>
+        <div class="row">
+          <label class="field">
+            <span>Background music</span>
+            <select id="bgm"></select>
+          </label>
+          <label class="field">
+            <span>Music volume <output id="bgmOut">20%</output></span>
+            <input type="range" id="bgmVolume" min="0" max="0.6" step="0.02" value="0.2">
+          </label>
+        </div>
+        <label class="link-upload">
+          <input type="file" id="bgmInput" accept=".mp3,.m4a,.wav,.ogg">
+          Add a music file
+        </label>
+      </section>
+
+      <!-- 4. Subtitles -->
+      <section class="card">
+        <h2><span class="num">4</span> Subtitles
+          <label class="switch"><input type="checkbox" id="subtitles" checked><span></span></label>
+        </h2>
+        <div id="subPanel">
+          <div class="row">
+            <label class="field">
+              <span>Position</span>
+              <select id="position">
+                <option value="bottom">Bottom</option>
+                <option value="center">Center</option>
+                <option value="top">Top</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Size <output id="sizeOut">60</output></span>
+              <input type="range" id="fontSize" min="30" max="110" step="2" value="60">
+            </label>
+          </div>
+          <div class="row three">
+            <label class="field">
+              <span>Text color</span>
+              <input type="color" id="color" value="#ffffff">
+            </label>
+            <label class="field">
+              <span>Outline color</span>
+              <input type="color" id="strokeColor" value="#000000">
+            </label>
+            <label class="field">
+              <span>Font</span>
+              <select id="font"><option value="">Default</option></select>
+            </label>
+          </div>
+          <label class="check"><input type="checkbox" id="background"> Dark box behind text</label>
+          <div class="sub-preview" id="subPreview" aria-hidden="true"><span>Contoh teks subtitle</span></div>
+        </div>
+      </section>
+
+      <div class="submit-bar">
+        <p id="formError" class="error" role="alert"></p>
+        <button class="btn primary" type="submit" id="generate">Generate video</button>
+      </div>
+    </form>
+
+    <aside class="results">
+      <div class="results-head">
+        <h2>Videos</h2>
+        <span class="muted" id="taskCount"></span>
+      </div>
+      <div id="tasks" class="tasks">
+        <div class="empty">
+          <p><strong>No videos yet.</strong></p>
+          <p>Fill in a subject, press Generate, and your video shows up here.</p>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <dialog id="settings" class="modal">
+    <form method="dialog" id="settingsForm">
+      <h2>Settings</h2>
+      <p class="muted">Keys are stored on this server in <code>storage/config.json</code>.</p>
+      <fieldset>
+        <legend>Script AI</legend>
+        <label class="field">
+          <span>Provider</span>
+          <select id="cfgProvider">
+            <option value="openai">OpenAI-compatible (OpenAI, DeepSeek, Groq, Gemini, Ollama…)</option>
+            <option value="anthropic">Anthropic Claude</option>
+            <option value="none">None, I write scripts myself</option>
+          </select>
+        </label>
+        <label class="field" id="baseUrlField">
+          <span>API base URL</span>
+          <input id="cfgBaseUrl" type="text" placeholder="https://api.openai.com/v1">
+        </label>
+        <div class="row">
+          <label class="field"><span>Model</span><input id="cfgModel" type="text" placeholder="gpt-4o-mini"></label>
+          <label class="field"><span>API key</span><input id="cfgKey" type="password" placeholder="sk-…"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Stock footage</legend>
+        <div class="row">
+          <label class="field"><span>Pexels API key</span><input id="cfgPexels" type="password"></label>
+          <label class="field"><span>Pixabay API key</span><input id="cfgPixabay" type="password"></label>
+        </div>
+        <p class="muted small">Free keys: pexels.com/api and pixabay.com/api/docs</p>
+      </fieldset>
+      <label class="field"><span>Proxy (optional)</span><input id="cfgProxy" type="text" placeholder="http://127.0.0.1:7890"></label>
+      <div class="modal-actions">
+        <button class="btn ghost" value="cancel" type="submit">Cancel</button>
+        <button class="btn primary" id="saveSettings" value="save" type="submit">Save settings</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+services:
+  semar-studio:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./storage:/data
+      - ./resource/bgm:/app/resource/bgm
+      - ./fonts:/app/fonts
+    environment:
+      # Optional: keys here override the Settings page.
+      - SEMAR_PEXELS_API_KEY=${SEMAR_PEXELS_API_KEY:-}
+      - SEMAR_LLM_API_KEY=${SEMAR_LLM_API_KEY:-}
+    restart: unless-stopped
