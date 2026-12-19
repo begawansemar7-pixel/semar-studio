@@ -16,7 +16,10 @@
         <p>Turn a topic into a short video: script, voice-over, footage and subtitles.</p>
       </div>
     </div>
-    <button class="btn ghost" id="openSettings" type="button">Settings</button>
+    <div class="top-actions">
+      <button class="btn ghost" id="openSettings" type="button">Settings</button>
+      <button class="btn ghost" id="signOut" type="button" hidden>Sign out</button>
+    </div>
   </header>
 
   <div id="banner" class="banner" hidden></div>
@@ -258,7 +261,27 @@
     </form>
   </dialog>
 
+  <dialog id="login" class="modal narrow-modal">
+    <form id="loginForm">
+      <h2>Sign in to SEMAR Studio</h2>
+      <label class="field">
+        <span>Server address</span>
+        <input id="loginServer" type="text" inputmode="url" placeholder="https://semar.example.com" autocomplete="url">
+        <small class="muted small">Leave empty when this page is served by the SEMAR server itself.</small>
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input id="loginPassword" type="password" autocomplete="current-password">
+      </label>
+      <p id="loginError" class="error" role="alert"></p>
+      <div class="modal-actions">
+        <button class="btn primary" id="loginSubmit" type="submit">Sign in</button>
+      </div>
+    </form>
+  </dialog>
+
   <div id="toast" class="toast" role="status" hidden></div>
+  <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

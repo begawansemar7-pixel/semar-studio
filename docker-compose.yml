@@ -8,7 +8,31 @@ services:
       - ./resource/bgm:/app/resource/bgm
       - ./fonts:/app/fonts
     environment:
+      # Required: the password the web page asks for (set it in .env).
+      - SEMAR_PASSWORD=${SEMAR_PASSWORD:?Set SEMAR_PASSWORD in .env (see .env.example)}
+      # The address of the hosted page (Cloudflare Pages), so browsers may call this server.
+      - SEMAR_ALLOWED_ORIGINS=${SEMAR_ALLOWED_ORIGINS:-}
       # Optional: keys here override the Settings page.
       - SEMAR_PEXELS_API_KEY=${SEMAR_PEXELS_API_KEY:-}
       - SEMAR_LLM_API_KEY=${SEMAR_LLM_API_KEY:-}
     restart: unless-stopped
+
+  # Public HTTPS address for the backend through a Cloudflare Tunnel.
+  # Named tunnel (stable address on your own domain): docker compose --profile tunnel up -d
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on: [semar-studio]
+    restart: unless-stopped
+    profiles: [tunnel]
+
+  # Quick tunnel (no Cloudflare account; random trycloudflare.com address that
+  # changes on every restart): docker compose --profile quick-tunnel up -d
+  quick-tunnel:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --url http://semar-studio:8080
+    depends_on: [semar-studio]
+    restart: unless-stopped
+    profiles: [quick-tunnel]

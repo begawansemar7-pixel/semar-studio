@@ -196,3 +196,6 @@ legend { padding: 0 6px; font-size: 13px; color: var(--muted); }
 .toast.err { border-color: var(--danger); color: #f6c2bb; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.top-actions { display: flex; gap: 8px; }
+.narrow-modal { width: min(440px, 94vw); }

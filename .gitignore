@@ -4,3 +4,4 @@ storage/
 bin/
 *.pyc
 .anchor/
+.env

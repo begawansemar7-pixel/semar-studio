@@ -39,12 +39,33 @@ Keys are saved in `storage/config.json`, or set them as environment variables
 
 - Background music: put `.mp3` files in `resource/bgm/` or upload them in the page.
 - Subtitle fonts: put `.ttf`/`.otf` files in `fonts/` (add a CJK font for Chinese/Japanese/Korean).
-- The app has no login. It listens on 127.0.0.1 by default; put it behind auth before exposing it.
+
+## Host the web page online (Cloudflare Pages + Tunnel)
+
+The page in `web/` can be hosted on its own; it talks to your SEMAR server, which
+keeps rendering videos on your machine.
+
+1. Copy `.env.example` to `.env` and set a long `SEMAR_PASSWORD`. The server
+   then asks for it on every API call; video links are signed and expire after 6 hours.
+2. Give the server a public HTTPS address with a Cloudflare Tunnel:
+   - quick, no account (address changes on restart): `docker compose --profile quick-tunnel up -d`,
+     then `docker compose logs quick-tunnel` shows the `https://….trycloudflare.com` address;
+   - stable, on your own domain: create a tunnel in Cloudflare Zero Trust pointing at
+     `http://semar-studio:8080`, put its token in `CLOUDFLARE_TUNNEL_TOKEN`, then
+     `docker compose --profile tunnel up -d`.
+3. Deploy the page: `npx wrangler pages deploy web --project-name semar-studio`.
+4. Set `SEMAR_ALLOWED_ORIGINS` in `.env` to the Pages address (e.g. `https://semar-studio.pages.dev`)
+   and run `docker compose up -d` again.
+5. Open the Pages address, enter the tunnel address and the password.
+
+To skip typing the server address, set `window.SEMAR_DEFAULT_SERVER` in `web/config.js`.
+Without `SEMAR_PASSWORD` (for example with `./run.sh`), the app is open; keep it on 127.0.0.1 then.
 
 ## Layout
 
 ```
 app/main.py            FastAPI routes and static files
+app/security.py        password, signed media links, login throttling
 app/tasks.py           background pipeline and task state (storage/tasks/<id>/)
 app/services/llm.py    script + keyword generation
 app/services/voice.py  Edge TTS

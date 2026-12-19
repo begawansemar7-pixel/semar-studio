@@ -8,11 +8,12 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import config
+from app import config, security
 from app.services import llm, material, subtitle, voice
 from app.tasks import TaskManager, VideoParams
 
@@ -20,6 +21,17 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 
 app = FastAPI(title="SEMAR Studio", version="1.0.0")
 tasks = TaskManager()
+
+# Order matters: CORS must wrap auth so 401 responses still carry CORS headers.
+app.add_middleware(security.AuthMiddleware)
+if security.ALLOWED_ORIGINS:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=security.ALLOWED_ORIGINS,
+        allow_methods=["*"],
+        allow_headers=["authorization", "content-type"],
+        max_age=600,
+    )
 
 MAX_UPLOAD = 500 * 1024 * 1024
 TASK_ID = re.compile(r"^[0-9a-f]{32}$")
@@ -51,10 +63,7 @@ async def _save_upload(upload: UploadFile, folder: Path, allowed: set[str]) -> s
 # ---------------- health & settings ----------------
 @app.get("/api/health")
 def health():
-    return {
-        "ffmpeg": bool(config.ffmpeg_bin("ffmpeg")),
-        "font": subtitle.find_font() or "Pillow default",
-    }
+    return {"auth": security.auth_enabled(), "ffmpeg": bool(config.ffmpeg_bin("ffmpeg"))}
 
 
 @app.get("/api/config")
@@ -147,7 +156,7 @@ async def upload_font(file: UploadFile = File(...)):
 def list_materials():
     files = sorted(config.UPLOADS_DIR.iterdir(), key=lambda f: f.stat().st_mtime, reverse=True)
     return [
-        {"name": f.name, "type": "image" if material.is_image(f) else "video", "url": f"/uploads/{f.name}"}
+        {"name": f.name, "type": "image" if material.is_image(f) else "video", "url": security.sign(f"/uploads/{f.name}")}
         for f in files
         if f.suffix.lower() in material.VIDEO_EXT | material.IMAGE_EXT
     ]
@@ -176,9 +185,19 @@ def create_task(params: VideoParams):
     return {"id": tasks.submit(params)}
 
 
+def _with_links(task: dict) -> dict:
+    """Copy of a task whose media paths carry signed, expiring links."""
+    out = dict(task)
+    out["outputs"] = [{k: security.sign(v) for k, v in o.items()} for o in task.get("outputs", [])]
+    for key in ("srt", "audio"):
+        if out.get(key):
+            out[key] = security.sign(out[key])
+    return out
+
+
 @app.get("/api/tasks")
 def list_tasks():
-    return tasks.list()
+    return [_with_links(t) for t in tasks.list()]
 
 
 @app.get("/api/tasks/{task_id}")
@@ -186,7 +205,7 @@ def get_task(task_id: str):
     task = tasks.get(task_id) if TASK_ID.match(task_id) else None
     if not task:
         raise HTTPException(404, "Task not found")
-    return task
+    return _with_links(task)
 
 
 @app.delete("/api/tasks/{task_id}")

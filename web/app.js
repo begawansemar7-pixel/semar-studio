@@ -2,19 +2,39 @@
 
 const $ = (id) => document.getElementById(id);
 const FORM_KEY = "semar.form.v1";
+const SERVER_KEY = "semar.server";
+const TOKEN_KEY = "semar.token";
+// Where the backend lives. Empty = same site as this page (the Docker app).
+// A hosted copy of this page (Cloudflare Pages) points at the tunnel URL.
+const serverBase = () => (localStorage.getItem(SERVER_KEY) ?? window.SEMAR_DEFAULT_SERVER ?? "").replace(/\/+$/, "");
+const token = () => localStorage.getItem(TOKEN_KEY) || "";
+const media = (u) => (u && u.startsWith("/") ? serverBase() + u : u || "");
 let voices = [];
 let selectedMaterials = [];
 let pollTimer = null;
 
 // ---------- helpers ----------
+class AuthError extends Error {}
+
 async function api(path, opts = {}) {
-  const init = { ...opts };
+  const init = { ...opts, headers: {} };
+  delete init.json;
   if (opts.json !== undefined) {
     init.method = init.method || "POST";
-    init.headers = { "content-type": "application/json" };
+    init.headers["content-type"] = "application/json";
     init.body = JSON.stringify(opts.json);
   }
-  const res = await fetch(path, init);
+  if (token()) init.headers.authorization = `Bearer ${token()}`;
+  let res;
+  try {
+    res = await fetch(serverBase() + path, init);
+  } catch (_) {
+    throw new Error(`Can't reach the SEMAR server${serverBase() ? " at " + serverBase() : ""}. Is it running?`);
+  }
+  if (res.status === 401) {
+    showLogin("Enter the password for this server.");
+    throw new AuthError("Password required");
+  }
   if (!res.ok) {
     let msg = `${res.status} ${res.statusText}`;
     try {
@@ -139,8 +159,8 @@ async function loadMaterials() {
   $("materials").innerHTML = items.map((m) => {
     const idx = selectedMaterials.indexOf(m.name);
     const media = m.type === "image"
-      ? `<img src="${esc(m.url)}" alt="" loading="lazy">`
-      : `<video src="${esc(m.url)}#t=0.5" muted preload="metadata"></video>`;
+      ? `<img src="${esc(media(m.url))}" alt="" loading="lazy">`
+      : `<video src="${esc(media(m.url))}#t=0.5" muted preload="metadata"></video>`;
     return `<div class="mat ${idx >= 0 ? "selected" : ""}" data-name="${esc(m.name)}" title="${esc(m.name)}" tabindex="0" role="checkbox" aria-checked="${idx >= 0}">
       ${media}${idx >= 0 ? `<span class="order">${idx + 1}</span>` : ""}
       <button type="button" class="del" aria-label="Delete ${esc(m.name)}">×</button></div>`;
@@ -166,8 +186,8 @@ function taskCard(t) {
   const label = { queued: "Queued", running: "Working", done: "Ready", failed: "Failed" }[t.status];
   const outputs = (t.outputs || []).map((o, i) => `
     <div>
-      <video controls preload="none" poster="${esc(o.thumb)}" src="${esc(o.video)}"></video>
-      <div class="task-actions"><a href="${esc(o.video)}" download>Download${t.outputs.length > 1 ? " " + (i + 1) : ""}</a></div>
+      <video controls preload="none" poster="${esc(media(o.thumb))}" src="${esc(media(o.video))}"></video>
+      <div class="task-actions"><a href="${esc(media(o.video))}" download>Download${t.outputs.length > 1 ? " " + (i + 1) : ""}</a></div>
     </div>`).join("");
   const showBar = t.status === "running" || t.status === "queued";
   return `<article class="task" data-id="${t.id}">
@@ -182,7 +202,7 @@ function taskCard(t) {
     ${t.script ? `<details class="script"><summary>Script${t.terms?.length ? " and keywords" : ""}</summary><p>${esc(t.script)}</p>
       ${t.terms?.length ? `<p class="muted">Keywords: ${esc(t.terms.join(", "))}</p>` : ""}</details>` : ""}
     <div class="task-actions">
-      ${t.srt && t.status === "done" ? `<a href="${esc(t.srt)}" download>Subtitles (.srt)</a><a href="${esc(t.audio)}" download>Voice (.mp3)</a>` : ""}
+      ${t.srt && t.status === "done" ? `<a href="${esc(media(t.srt))}" download>Subtitles (.srt)</a><a href="${esc(media(t.audio))}" download>Voice (.mp3)</a>` : ""}
       <span class="spacer"></span>
       <button type="button" class="btn small ghost" data-act="reuse">Reuse settings</button>
       ${showBar ? "" : `<button type="button" class="btn small ghost danger" data-act="delete">Delete</button>`}
@@ -197,7 +217,7 @@ async function refreshTasks() {
   lastTasks = list;
   const box = $("tasks");
   // Keep playing videos alive: only re-render cards whose state changed.
-  const sig = (t) => `${t.status}|${t.progress}|${t.step}|${(t.outputs || []).length}`;
+  const sig = (t) => `${t.status}|${t.progress}|${t.step}|${(t.outputs || []).length}|${(t.outputs || []).map((o) => o.video.split("?")[0]).join()}`;
   if (!list.length) {
     box.innerHTML = `<div class="empty"><p><strong>No videos yet.</strong></p><p>Fill in a subject, press Generate, and your video shows up here.</p></div>`;
   } else {
@@ -295,12 +315,60 @@ async function checkSetup() {
   $("banner").innerHTML = notes.map((n) => `<div>${esc(n)}</div>`).join("");
 }
 
-// ---------- wire up ----------
-document.addEventListener("DOMContentLoaded", async () => {
+// ---------- login ----------
+function showLogin(message = "") {
+  if ($("login").open) { $("loginError").textContent = message; return; }
+  $("loginServer").value = serverBase();
+  $("loginPassword").value = "";
+  $("loginError").textContent = message;
+  $("login").showModal();
+  $("loginPassword").focus();
+}
+
+async function connect() {
+  // Returns true when the app can talk to the server with the saved credentials.
+  let health;
+  try {
+    const res = await fetch(serverBase() + "/api/health");
+    health = await res.json();
+  } catch (_) {
+    showLogin(serverBase() ? `Can't reach ${serverBase()}. Check the address and that the server is running.`
+      : "Enter the address of your SEMAR server.");
+    return false;
+  }
+  $("signOut").hidden = !health.auth;
+  if (!health.auth) return true;
+  if (!token()) { showLogin(); return false; }
+  try { await api("/api/config"); return true; } catch (_) { return false; }
+}
+
+async function loadAll() {
   const saved = restoreForm();
   syncOutputs();
   await Promise.allSettled([loadVoices(saved.voice), loadBgm(saved.bgm), loadFonts(saved.font), refreshTasks(), checkSetup()]);
   if (source() === "local") loadMaterials();
+}
+
+// ---------- wire up ----------
+document.addEventListener("DOMContentLoaded", async () => {
+  restoreForm();
+  syncOutputs();
+
+  $("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const server = $("loginServer").value.trim().replace(/\/+$/, "");
+    if (server && !/^https?:\/\//.test(server)) { $("loginError").textContent = "The address must start with https://"; return; }
+    localStorage.setItem(SERVER_KEY, server);
+    localStorage.setItem(TOKEN_KEY, $("loginPassword").value);
+    await busy($("loginSubmit"), "Signing in…", async () => {
+      $("login").close();
+      if (await connect()) { toast("Connected"); loadAll(); }
+    });
+  });
+  $("login").addEventListener("cancel", (e) => e.preventDefault()); // the app is useless until connected
+  $("signOut").addEventListener("click", () => { localStorage.removeItem(TOKEN_KEY); location.reload(); });
+
+  if (await connect()) await loadAll();
 
   $("form").addEventListener("input", () => { syncOutputs(); saveForm(); });
   $("form").addEventListener("change", (e) => {
