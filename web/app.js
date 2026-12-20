@@ -6,7 +6,7 @@ const SERVER_KEY = "semar.server";
 const TOKEN_KEY = "semar.token";
 // Where the backend lives. Empty = same site as this page (the Docker app).
 // A hosted copy of this page (Cloudflare Pages) points at the tunnel URL.
-const serverBase = () => (localStorage.getItem(SERVER_KEY) ?? window.SEMAR_DEFAULT_SERVER ?? "").replace(/\/+$/, "");
+const serverBase = () => (localStorage.getItem(SERVER_KEY) || window.SEMAR_DEFAULT_SERVER || "").replace(/\/+$/, "");
 const token = () => localStorage.getItem(TOKEN_KEY) || "";
 const media = (u) => (u && u.startsWith("/") ? serverBase() + u : u || "");
 let voices = [];
