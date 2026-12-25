@@ -300,6 +300,12 @@ async function openSettings() {
   $("cfgPexels").value = c.pexels_api_key;
   $("cfgPixabay").value = c.pixabay_api_key;
   $("cfgProxy").value = c.proxy;
+  $("cfgAnthropic").value = c.anthropic_api_key;
+  $("cfgFactoryModel").value = c.factory_model;
+  $("cfgReplicate").value = c.replicate_api_token;
+  $("cfgImageModel").value = c.replicate_image_model;
+  $("cfgRefModel").value = c.replicate_ref_model;
+  $("cfgVideoModel").value = c.replicate_video_model;
   $("baseUrlField").hidden = c.llm_provider !== "openai";
   $("settings").showModal();
 }
@@ -346,6 +352,7 @@ async function loadAll() {
   const saved = restoreForm();
   syncOutputs();
   await Promise.allSettled([loadVoices(saved.voice), loadBgm(saved.bgm), loadFonts(saved.font), refreshTasks(), checkSetup()]);
+  document.dispatchEvent(new Event("semar:ready"));
   if (source() === "local") loadMaterials();
 }
 
@@ -478,6 +485,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         llm_provider: $("cfgProvider").value, llm_base_url: $("cfgBaseUrl").value.trim(), llm_model: $("cfgModel").value.trim(),
         llm_api_key: $("cfgKey").value.trim(), pexels_api_key: $("cfgPexels").value.trim(),
         pixabay_api_key: $("cfgPixabay").value.trim(), proxy: $("cfgProxy").value.trim(),
+        anthropic_api_key: $("cfgAnthropic").value.trim(), factory_model: $("cfgFactoryModel").value.trim() || "claude-opus-5-5",
+        replicate_api_token: $("cfgReplicate").value.trim(), replicate_image_model: $("cfgImageModel").value.trim(),
+        replicate_ref_model: $("cfgRefModel").value.trim(), replicate_video_model: $("cfgVideoModel").value.trim(),
       } });
       toast("Settings saved");
       checkSetup();

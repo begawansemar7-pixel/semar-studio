@@ -105,7 +105,9 @@ def compose(
     bgm_volume: float = 0.2,
     subtitles: Path | None = None,
 ) -> None:
-    args = ["-i", str(raw_video), "-i", str(voice)]
+    # Clips made from images and from videos can carry different colour tags; without
+    # -reinit_filter 0, ffmpeg rebuilds the filters at the change and loses the subtitles.
+    args = ["-reinit_filter", "0", "-i", str(raw_video), "-i", str(voice)]
     idx = 2
     bgm_idx = sub_idx = None
     if bgm:

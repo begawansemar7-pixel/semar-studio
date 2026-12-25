@@ -11,6 +11,28 @@ pipeline of [MoneyPrinterTurbo](https://github.com/harry0703/MoneyPrinterTurbo):
 6. **Assembly**: ffmpeg crops clips to 9:16, 16:9 or 1:1, loops them to the voice length,
    and mixes in background music.
 
+## Story Factory
+
+The **Story Factory** tab turns a story into a short drama or motion comic, modelled on the
+production flow of [Toonflow](https://github.com/HBAI-Ltd/Toonflow-app):
+
+1. **Storyboard**: Claude (`claude-opus-5-5` by default) reads the story and writes the cast,
+   the locations and a shot list. Each shot has its framing, action, camera movement, dialogue and speaker.
+2. **Cast and locations**: Replicate draws a design sheet for every character and every location.
+3. **Shot pictures**: each shot is drawn. When a character in the shot has a design sheet, the
+   character-reference model (FLUX Kontext) draws the shot from it, so faces and clothes stay the same.
+4. **Shot clips**: an image-to-video model (Wan 2.2 by default) animates each picture.
+5. **Film**: each line of dialogue is voiced with the character's Edge voice, shots are held long
+   enough for their lines, and ffmpeg joins them with music and subtitles.
+
+Every field can be edited between steps. Any single picture or clip can be redrawn, and shots can be
+added, removed or reordered. Shots without a clip use their picture with a slow zoom.
+
+It needs an Anthropic API key and a Replicate API token (Settings → Story Factory). The model names
+are Replicate `owner/name` strings; image-to-video models from Wan, Seedance, MiniMax/Hailuo and
+Kling get the right image input automatically. Replicate bills per run: a 12-shot film with
+3 characters and 2 locations is 17 pictures plus 12 clips.
+
 ## Run
 
 Needs Python 3.10+ and **ffmpeg** on the PATH (or `FFMPEG_PATH=/path/to/ffmpeg`).
@@ -72,5 +94,7 @@ app/services/voice.py  Edge TTS
 app/services/subtitle.py  subtitle timing and rendering
 app/services/material.py  Pexels / Pixabay / local files
 app/services/video.py  ffmpeg assembly
-web/                   the single-page UI
+app/factory/           Story Factory: projects and jobs, Claude storyboard,
+                       Replicate client, film assembly (storage/factory/<id>/)
+web/                   the single-page UI (factory.js drives the Story Factory tab)
 ```

@@ -14,13 +14,15 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app import config, security
+from app.factory.routes import router as factory_router
 from app.services import llm, material, subtitle, voice
 from app.tasks import TaskManager, VideoParams
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
-app = FastAPI(title="SEMAR Studio", version="1.0.0")
+app = FastAPI(title="SEMAR Studio", version="1.1.0")
 tasks = TaskManager()
+app.include_router(factory_router)
 
 # Order matters: CORS must wrap auth so 401 responses still carry CORS headers.
 app.add_middleware(security.AuthMiddleware)
@@ -217,4 +219,5 @@ def delete_task(task_id: str):
 
 app.mount("/files", StaticFiles(directory=config.TASKS_DIR), name="files")
 app.mount("/uploads", StaticFiles(directory=config.UPLOADS_DIR), name="uploads")
+app.mount("/factory", StaticFiles(directory=config.FACTORY_DIR), name="factory")
 app.mount("/", StaticFiles(directory=config.WEB_DIR, html=True), name="web")

@@ -12,15 +12,16 @@ STORAGE = Path(os.environ.get("SEMAR_STORAGE", ROOT / "storage"))
 TASKS_DIR = STORAGE / "tasks"
 UPLOADS_DIR = STORAGE / "uploads"
 CACHE_DIR = STORAGE / "cache_videos"
+FACTORY_DIR = STORAGE / "factory"
 BGM_DIR = ROOT / "resource" / "bgm"
 FONTS_DIR = ROOT / "fonts"
 WEB_DIR = ROOT / "web"
 CONFIG_FILE = STORAGE / "config.json"
 
-for d in (TASKS_DIR, UPLOADS_DIR, CACHE_DIR, BGM_DIR, FONTS_DIR):
+for d in (TASKS_DIR, UPLOADS_DIR, CACHE_DIR, FACTORY_DIR, BGM_DIR, FONTS_DIR):
     d.mkdir(parents=True, exist_ok=True)
 
-SECRET_KEYS = {"llm_api_key", "pexels_api_key", "pixabay_api_key"}
+SECRET_KEYS = {"llm_api_key", "pexels_api_key", "pixabay_api_key", "anthropic_api_key", "replicate_api_token"}
 
 DEFAULTS: dict = {
     "llm_provider": "openai",  # openai (any OpenAI-compatible API) | anthropic | none
@@ -30,6 +31,13 @@ DEFAULTS: dict = {
     "pexels_api_key": "",
     "pixabay_api_key": "",
     "proxy": "",
+    # Story Factory: Claude writes the storyboard, Replicate draws and animates it.
+    "anthropic_api_key": "",
+    "factory_model": "claude-opus-5-5",
+    "replicate_api_token": "",
+    "replicate_image_model": "black-forest-labs/flux-schnell",
+    "replicate_ref_model": "black-forest-labs/flux-kontext-pro",
+    "replicate_video_model": "wan-video/wan-2.2-i2v-fast",
 }
 
 _lock = threading.Lock()

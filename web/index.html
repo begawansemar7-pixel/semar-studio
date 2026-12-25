@@ -16,6 +16,10 @@
         <p>Turn a topic into a short video: script, voice-over, footage and subtitles.</p>
       </div>
     </div>
+    <nav class="tabs" role="tablist" aria-label="Workspace">
+      <button type="button" role="tab" id="tabMaker" aria-selected="true" aria-controls="makerView">Video Maker</button>
+      <button type="button" role="tab" id="tabFactory" aria-selected="false" aria-controls="factoryView">Story Factory</button>
+    </nav>
     <div class="top-actions">
       <button class="btn ghost" id="openSettings" type="button">Settings</button>
       <button class="btn ghost" id="signOut" type="button" hidden>Sign out</button>
@@ -24,7 +28,7 @@
 
   <div id="banner" class="banner" hidden></div>
 
-  <main class="layout">
+  <main class="layout" id="makerView" role="tabpanel" aria-labelledby="tabMaker">
     <form id="form" class="create" autocomplete="off">
       <!-- 1. Script -->
       <section class="card">
@@ -222,6 +226,21 @@
     </aside>
   </main>
 
+
+  <main class="factory" id="factoryView" role="tabpanel" aria-labelledby="tabFactory" hidden>
+    <aside class="f-side">
+      <button class="btn primary" type="button" id="fNew">New story</button>
+      <div id="fList" class="f-list"></div>
+    </aside>
+    <section class="f-main" id="fMain">
+      <div class="empty f-empty">
+        <p><strong>Story Factory</strong></p>
+        <p>Paste a story. Claude breaks it into characters, locations and shots, Replicate draws and animates every shot, and SEMAR cuts them into one film with voices, music and subtitles.</p>
+        <p>Press <strong>New story</strong> to begin.</p>
+      </div>
+    </section>
+  </main>
+
   <dialog id="settings" class="modal">
     <form method="dialog" id="settingsForm">
       <h2>Settings</h2>
@@ -253,6 +272,20 @@
         </div>
         <p class="muted small">Free keys: pexels.com/api and pixabay.com/api/docs</p>
       </fieldset>
+      <fieldset>
+        <legend>Story Factory</legend>
+        <div class="row">
+          <label class="field"><span>Anthropic API key</span><input id="cfgAnthropic" type="password" placeholder="sk-ant-…"></label>
+          <label class="field"><span>Claude model</span><input id="cfgFactoryModel" type="text" placeholder="claude-opus-5-5"></label>
+        </div>
+        <label class="field"><span>Replicate API token</span><input id="cfgReplicate" type="password" placeholder="r8_…"></label>
+        <div class="row three">
+          <label class="field"><span>Image model</span><input id="cfgImageModel" type="text" placeholder="black-forest-labs/flux-schnell"></label>
+          <label class="field"><span>Character-reference model</span><input id="cfgRefModel" type="text" placeholder="black-forest-labs/flux-kontext-pro"></label>
+          <label class="field"><span>Video model</span><input id="cfgVideoModel" type="text" placeholder="wan-video/wan-2.2-i2v-fast"></label>
+        </div>
+        <p class="muted small">Model names are Replicate <code>owner/name</code>. Leave the character-reference model empty to draw every shot from text only.</p>
+      </fieldset>
       <label class="field"><span>Proxy (optional)</span><input id="cfgProxy" type="text" placeholder="http://127.0.0.1:7890"></label>
       <div class="modal-actions">
         <button class="btn ghost" value="cancel" type="submit">Cancel</button>
@@ -283,5 +316,6 @@
   <div id="toast" class="toast" role="status" hidden></div>
   <script src="config.js"></script>
   <script src="app.js"></script>
+  <script src="factory.js"></script>
 </body>
 </html>

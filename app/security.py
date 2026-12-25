@@ -2,7 +2,7 @@
 
 With SEMAR_PASSWORD unset the app is open (fine for 127.0.0.1). With it set,
 every /api call needs `Authorization: Bearer <password>`, and media under
-/files and /uploads needs a signed, expiring link that the API hands out.
+/files, /uploads and /factory needs a signed, expiring link that the API hands out.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ LINK_TTL = 6 * 3600  # signed media links stay valid for 6 hours
 
 _SIGN_KEY = hashlib.sha256(b"semar-media:" + PASSWORD.encode()).digest() if PASSWORD else secrets.token_bytes(32)
 PUBLIC_API = {"/api/health"}
-MEDIA_PREFIXES = ("/files/", "/uploads/")
+MEDIA_PREFIXES = ("/files/", "/uploads/", "/factory/")
 
 # Login throttling: at most MAX_FAILS wrong passwords per client per window.
 MAX_FAILS, WINDOW = 10, 600
