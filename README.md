@@ -74,7 +74,12 @@ keeps rendering videos on your machine.
      then `docker compose logs quick-tunnel` shows the `https://….trycloudflare.com` address;
    - stable, on your own domain: create a tunnel in Cloudflare Zero Trust pointing at
      `http://semar-studio:8080`, put its token in `CLOUDFLARE_TUNNEL_TOKEN`, then
-     `docker compose --profile tunnel up -d`.
+     `docker compose --profile tunnel up -d`;
+   - stable, without a domain (Workers VPC, beta): create a tunnel and run it with
+     `docker compose --profile tunnel up -d` as above, without a public hostname; then
+     `npx wrangler vpc service create semar-studio-server --type http --tunnel-id <ID> --hostname semar-studio --http-port 8080`,
+     put the service ID in `proxy/wrangler.jsonc` and run `npx wrangler deploy` in `proxy/`.
+     The server is then at `https://semar-api.<account>.workers.dev`.
 3. Deploy the page: `npx wrangler pages deploy web --project-name semar-studio`.
 4. Set `SEMAR_ALLOWED_ORIGINS` in `.env` to the Pages address (e.g. `https://semar-studio.pages.dev`)
    and run `docker compose up -d` again.

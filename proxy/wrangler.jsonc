@@ -1,0 +1,14 @@
+// Stable public address for the SEMAR server, without a domain:
+// https://semar-api.<account>.workers.dev forwards every request through a
+// Cloudflare Tunnel (Workers VPC) to the server running in Docker.
+// Deploy by hand: npx wrangler deploy (from this folder).
+{
+  "name": "semar-api",
+  "main": "index.js",
+  "compatibility_date": "2026-12-27",
+  "workers_dev": true,
+  "vpc_services": [
+    // VPC service "semar-studio-server": http://semar-studio:8080 through tunnel "semar-studio-server".
+    { "binding": "SEMAR", "service_id": "01a2b7a9-2a15-7142-8525-ac6cd4c6c4fc" }
+  ]
+}
