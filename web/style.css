@@ -14,6 +14,8 @@
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: dark;
 }
+/* Elements with their own display (grid, flex) still hide when the hidden attribute is set. */
+[hidden] { display: none !important; }
 
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.5; }
